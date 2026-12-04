@@ -70,7 +70,7 @@
         <div class="side-status" id="side-status"></div>
         <div class="side-user">
           <span class="avatar" id="user-avatar"></span>
-          <div><b id="user-name"></b><small id="user-role"></small></div>
+          <div><b id="user-name" translate="no"></b><small id="user-role"></small></div>
           <button class="icon-btn" id="logout" title="Se déconnecter" aria-label="Se déconnecter"><svg><use href="#i-logout"/></svg></button>
         </div>
       </div>
@@ -216,6 +216,12 @@
               </form>
             </div>
 
+            <div class="set-section admin-only">
+              <div class="set-title"><h2>Langue</h2><p>Langue de l'interface, du calendrier et de la collection Jellyfin.</p></div>
+              <div class="set-fields">
+                <label class="field">Langue<select id="s-language" translate="no"><option value="fr">Français</option><option value="en">English</option></select></label>
+              </div>
+            </div>
             <div class="set-section admin-only">
               <div class="set-title"><h2>Comptes</h2><p>Les <b>administrateurs</b> ont accès à tout. Les comptes <b>Famille</b> voient le programme, peuvent demander une autre idée et programmer un titre, mais pas changer les réglages.</p></div>
               <div class="users">
@@ -417,6 +423,7 @@
   </dialog>
 
   <div id="toast" class="toast" hidden></div>
+  <script src="/static/i18n.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>

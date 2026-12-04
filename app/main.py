@@ -16,7 +16,7 @@ from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import auth, compose, feedback, ics, library, planner, settings, watchstate
+from . import auth, compose, feedback, i18n, ics, library, planner, settings, watchstate
 from .clients import Config, collection_name, jellyfin_set_episodes_played, jellyfin_set_played, check_connections, jellyfin_sync_collection, jellyfin_users
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -115,7 +115,8 @@ async def auth_setup(request: Request, data: dict = Body(...)):
         auth.create_user(data.get("username", ""), data.get("password", ""), "admin")
     except ValueError as exc:
         _fail(str(exc))
-    settings.save({"onboarding": "pending"})  # le guide de démarrage s'ouvre juste après
+    # le guide de démarrage s'ouvre juste après, dans la langue du navigateur
+    settings.save({"onboarding": "pending", "language": i18n.from_header(request.headers.get("accept-language"))})
     user = auth.verify(data["username"], data["password"])
     response = JSONResponse({"user": auth.public(user)})
     _set_cookie(request, response, user)
@@ -231,15 +232,21 @@ def _week(value: str | None) -> date:
 ASSET_VERSION = os.environ.get("APP_VERSION") or str(int(time.time()))
 
 
-def _page(name: str) -> HTMLResponse:
+def _page(name: str, request: Request) -> HTMLResponse:
     html = (STATIC / name).read_text(encoding="utf-8")
     html = re.sub(r'(/static/[\w.-]+\.(?:js|css))"', rf'\1?v={ASSET_VERSION}"', html)
+    lang = i18n.current(request.headers.get("accept-language", ""))
+    if lang != "fr":
+        # la page arrive déjà dans la bonne langue : pas de clignotement en français
+        words = (STATIC / "en.json").read_text("utf-8").replace("</", "<\\/")
+        html = html.replace('<html lang="fr">', f'<html lang="{lang}">', 1)
+        html = html.replace("</head>", f"<script>window.CALENDARR_EN = {words};</script>\n</head>", 1)
     return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/")
-async def index():
-    return _page("index.html")
+async def index(request: Request):
+    return _page("index.html", request)
 
 
 @app.get("/api/status")
@@ -255,6 +262,7 @@ async def status(request: Request):
         "webcal_url": ics_url.replace("https://", "webcal://").replace("http://", "webcal://"),
         "today": ics.today_local().isoformat(),
         "onboarding": settings.load().get("onboarding", "done"),
+        "language": i18n.current(request.headers.get("accept-language", "")),
     }
 
 
@@ -311,6 +319,7 @@ async def get_settings():
         "collection_name": collection_name(planner.week_start(ics.today_local())),
         "genres": genres,
         "refresh_choices": settings.REFRESH_CHOICES,
+        "language": i18n.current(),
         "library_at": library.last_refresh(),
     }
 
@@ -468,8 +477,8 @@ async def wall_link_reset(request: Request):
 
 
 @app.get("/mur")
-async def wall_page():
-    return _page("wall.html")
+async def wall_page(request: Request):
+    return _page("wall.html", request)
 
 
 @app.get("/api/wall")
@@ -738,6 +747,9 @@ async def _decorate_add(*args):
 
 def _fmt_when(placed: dict) -> str:
     d = date.fromisoformat(placed["date"])
+    if i18n.current() == "en":
+        days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+        return f"{days[d.weekday()]} at {placed['start']}"
     days = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
     return f"{days[d.weekday()]} à {placed['start'].replace(':', ' h ')}"
 

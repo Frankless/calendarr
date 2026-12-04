@@ -64,7 +64,10 @@ ans", i.e. "All ages", "12 and up").
   (`onboarding: "pending"` in settings.json): connections, ideal week with templates, series, kids'
   ages, first week composed with the deck. Every step can be skipped; reopened from Réglages.
 - [ ] Step 5: the Sunday card.
-- [ ] English interface (language choice in Réglages, French by default).
+- [x] English interface. Settings → Language (French or English); a new install takes the browser's
+  language when the administrator account is created, existing installs stay in French
+  (`language` in settings.json). One French → English dictionary, `app/static/en.json`, shared by the
+  interface and the server (iCal feed, Jellyfin collection name).
 
 ## P2: Jellyfin and Infuse
 

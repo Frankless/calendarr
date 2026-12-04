@@ -15,10 +15,20 @@ const GENRES_FR = {
   "Game Show": "Jeu télévisé", "Home and Garden": "Maison & jardin", "Mini-Series": "Mini-série",
   "Soap": "Feuilleton", "Suspense": "Suspense", "Travel": "Voyage",
 };
-const AUDIENCE = { enfants: "Les enfants", famille: "Toute la famille", adultes: "Les parents" };
-const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
-const MONTHS_SHORT = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
-const DAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
+const AUDIENCE = { enfants: "Les enfants", famille: "Toute la famille", adultes: "Les parents" };  // traduits à l'affichage
+const MONTHS = LANG === "en"
+  ? ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+  : ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const MONTHS_SHORT = LANG === "en"
+  ? ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+  : ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+const DAYS = LANG === "en"
+  ? ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+  : ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
+/* « 21 h 00 » en français, « 21:00 » en anglais */
+/* les jours s'écrivent en minuscules en français, pas en anglais */
+const low = (s) => (LANG === "en" ? s : s.toLowerCase());
+const hm = (t) => (LANG === "en" ? t : t.replace(":", " h "));
 const FREE_LINES = [
   "Soirée sans écran : jeux de société, lecture, ou dodo tôt.",
   "Pas de télé ce soir. Et si on se racontait sa journée ?",
@@ -31,11 +41,11 @@ const state = { user: null, started: false, status: null, week: null, plan: null
 
 /* ---------- utilitaires ---------- */
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const fr = (g) => GENRES_FR[g] || g;
+const fr = (g) => (LANG === "en" ? g : GENRES_FR[g] || g);
 const parse = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); };
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const addDays = (isoDate, n) => { const d = parse(isoDate); d.setDate(d.getDate() + n); return iso(d); };
-const dur = (min) => (min >= 60 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}` : `${min} min`);
+const dur = (min) => (min >= 60 ? `${Math.floor(min / 60)}${LANG === "en" ? "h" : " h "}${String(min % 60).padStart(2, "0")}` : `${min} min`);
 const dayName = (isoDate) => DAYS[(parse(isoDate).getDay() + 6) % 7];
 
 async function api(path, opts = {}) {
@@ -97,13 +107,13 @@ function ageLabel(item) {
   const cert = String(item.cert || "").toUpperCase().replace("+", "").trim();
   const age = item.age ?? CERT_AGES[cert];
   if (age === undefined || (!cert && age >= 16)) return "";
-  return age === 0 ? "Tous publics" : `Dès ${age} ans`;
+  return age === 0 ? t("Tous publics") : t("Dès {age} ans", { age });
 }
 
 function metaLine(item, { age = true } = {}) {
   const parts = [];
   if (item.year) parts.push(item.year);
-  parts.push(item.kind === "film" ? dur(item.runtime || 0) : `épisodes de ${item.runtime || "?"} min`);
+  parts.push(item.kind === "film" ? dur(item.runtime || 0) : t("épisodes de {n} min", { n: item.runtime || "?" }));
   const g = (item.genres || []).slice(0, 2).map(fr).join(", ");
   if (g) parts.push(g);
   const a = age ? ageLabel(item) : "";
@@ -203,7 +213,7 @@ function renderWeek() {
   // Les jours passés sont repliés : la semaine s'ouvre sur aujourd'hui.
   const n = past.length;
   const folded = n ? `<details class="past-days"${state.showPast ? " open" : ""}>
-      <summary>${n === 1 ? "Le jour passé" : `Les ${n} jours passés`} <span class="muted">${DAYS[0].toLowerCase()} → ${DAYS[n - 1].toLowerCase()}</span></summary>
+      <summary>${n === 1 ? "Le jour passé" : `Les ${n} jours passés`} <span class="muted">${low(DAYS[0])} → ${low(DAYS[n - 1])}</span></summary>
       <div class="week">${past.join("")}</div>
     </details>` : "";
   $("#week").innerHTML = folded + rest.join("");
@@ -244,7 +254,7 @@ async function openAlternatives(week, entryId, { afterSeen = false } = {}) {
     const e = res.entry;
     if (e) {
       const d = parse(e.date);
-      $("#alt-sub").textContent = `${dayName(e.date)} ${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} à ${e.start.replace(":", " h ")} · ${AUDIENCE[e.audience]}${e.label ? " · " + e.label : ""}`;
+      $("#alt-sub").textContent = `${t("{day} à {time}", { day: `${dayName(e.date)} ${d.getDate()} ${MONTHS_SHORT[d.getMonth()]}`, time: hm(e.start) })} · ${t(AUDIENCE[e.audience])}${e.label ? " · " + t(e.label) : ""}`;
     }
     $("#alt-list").innerHTML = res.items.length
       ? res.items.map((it) => `<button type="button" class="alt-item" data-uid="${esc(it.uid)}">
@@ -274,7 +284,7 @@ $("#alt-list").addEventListener("click", async (ev) => {
     toast(`« ${$("b", b).textContent} » est au programme.`);
     await afterPlanChange(res);
   } catch (err) {
-    toast("Oups : " + err.message);
+    toast(t("Oups : {msg}", { msg: translate(err.message) }));
     $$("#alt-list button").forEach((x) => (x.disabled = false));
   }
 });
@@ -287,7 +297,7 @@ $("#alt-random").onclick = async () => {
     toast(e?.item ? `« ${e.item.title} » est au programme.` : "Rien d'autre ne convient pour ce créneau.");
     await afterPlanChange(res);
   } catch (err) {
-    toast("Oups : " + err.message);
+    toast(t("Oups : {msg}", { msg: translate(err.message) }));
   } finally {
     $("#alt-random").disabled = false;
   }
@@ -305,7 +315,7 @@ async function markSeen(btn) {
     }
     return res;
   } catch (e) {
-    toast("Oups : " + e.message);
+    toast(t("Oups : {msg}", { msg: translate(e.message) }));
     btn.disabled = false;
     return null;
   }
@@ -339,7 +349,7 @@ async function setConfirmed(btn, confirmed) {
     toast(confirmed ? "C'est au programme (et dans le calendrier)." : "C'est redevenu une idée.");
     return res;
   } catch (err) {
-    toast("Oups : " + err.message);
+    toast(t("Oups : {msg}", { msg: translate(err.message) }));
     btn.disabled = false;
     return null;
   }
@@ -408,7 +418,7 @@ $("#week").addEventListener("click", async (ev) => {
     toast("Retiré du programme (le titre reste dans la bibliothèque)");
     renderWeek();
   } catch (e) {
-    toast("Oups : " + e.message);
+    toast(t("Oups : {msg}", { msg: translate(e.message) }));
     remove.disabled = false;
   }
 });
@@ -425,7 +435,7 @@ document.addEventListener("click", () => {
 });
 
 $("#regen").onclick = async () => {
-  if (!confirm("Refaire tout le programme de cette semaine ?")) return;
+  if (!confirm(t("Refaire tout le programme de cette semaine ?"))) return;
   $("#regen").disabled = true;
   try {
     state.plan = await api(`/api/plan/regenerate?week=${state.week}&refresh=true`, { method: "POST" });
@@ -551,7 +561,7 @@ $("#tonight").addEventListener("click", async (ev) => {
     state.plan = null;
     await loadTonight();
   } catch (e) {
-    toast("Oups : " + e.message);
+    toast(t("Oups : {msg}", { msg: translate(e.message) }));
     skip.disabled = false;
   }
 });
@@ -641,7 +651,7 @@ function cardHTML(it, i) {
   const bg = it.poster ? `background-image:url('${esc(it.poster)}')` : `background:${fakeBg(it)}`;
   return `<article class="swipe-card" data-i="${i}" style="--i:${i}">
     <div class="sc-img" style="${bg}"></div>
-    <div class="stamp yes">OUI</div><div class="stamp no">NON</div><div class="stamp seen">DÉJÀ VU</div><div class="stamp later">PLUS TARD</div>
+    <div class="stamp yes">${t("OUI")}</div><div class="stamp no">${t("NON")}</div><div class="stamp seen">${t("DÉJÀ VU")}</div><div class="stamp later">${t("PLUS TARD")}</div>
     <div class="sc-info">
       <div class="badges"><span class="badge ${it.kind}">${it.kind === "film" ? "Film" : "Série"}</span>${ageLabel(it) ? `<span class="badge">${ageLabel(it)}</span>` : ""}</div>
       <h2>${esc(it.title)}</h2>
@@ -708,13 +718,13 @@ async function decide(decision) {
     state.lastDeck = state.deckKey;
     setTimeout(renderDeck, 220);
     if (res.match) showMatch(res);
-    else if (decision === "yes") toast(res.placed ? `Programmé ${res.placed.when}` : state.deckKey === "nous" ? "Noté ! Si l'autre dit oui aussi, c'est un match." : "Noté : il passera en priorité.");
+    else if (decision === "yes") toast(res.placed ? `Programmé ${t(res.placed.when)}` : state.deckKey === "nous" ? "Noté ! Si l'autre dit oui aussi, c'est un match." : "Noté : il passera en priorité.");
     else if (decision === "seen") toast(res.jellyfin ? "Marqué vu, aussi dans Jellyfin." : "Marqué vu : il ne sera plus proposé.");
     else toast(SWIPE_MSG[decision]);
     if (state.cards.length < 4) refillDeck();
     if (decision === "yes" || decision === "seen") state.plan = null;
   } catch (e) {
-    toast("Oups : " + e.message);
+    toast(t("Oups : {msg}", { msg: translate(e.message) }));
     if (card) { card.classList.remove("gone"); card.style.transform = ""; card.dataset.dir = ""; }
   } finally {
     deciding = false;
@@ -799,10 +809,10 @@ $("#pick-dialog").addEventListener("close", async () => {
       body: JSON.stringify({ uid: state.pick.item.uid, date, start: readTime($("#pick-time").value), audience: state.pick.audience }),
     });
     const d = parse(date);
-    toast(`« ${state.pick.item.title} » programmé ${dayName(date).toLowerCase()} ${d.getDate()} ${MONTHS[d.getMonth()]}`);
+    toast(`« ${state.pick.item.title} » programmé ${low(dayName(date))} ${d.getDate()} ${MONTHS[d.getMonth()]}`);
     await loadWeek(date);
   } catch (e) {
-    toast("Oups : " + e.message);
+    toast(t("Oups : {msg}", { msg: translate(e.message) }));
   }
 });
 
@@ -897,12 +907,12 @@ function wzRenderWeek() {
     + `<button type="button" class="chip" data-tpl="zero">Je pars de zéro</button>`;
   const times = [];
   for (let m = 6 * 60; m < 24 * 60; m += 15) times.push(`${String(m / 60 | 0).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
-  const timeOpts = (v) => [...new Set([...times, v])].sort().map((t) => `<option value="${t}"${t === v ? " selected" : ""}>${t.replace(":", " h ")}</option>`).join("");
+  const timeOpts = (v) => [...new Set([...times, v])].sort().map((t) => `<option value="${t}"${t === v ? " selected" : ""}>${hm(t)}</option>`).join("");
   const short = { adultes: "Parents", enfants: "Enfants", famille: "Famille" };
   const audOpts = (v) => Object.entries(state.meta.audiences).map(([k, l]) => `<option value="${k}"${k === v ? " selected" : ""}>${esc(short[k] || l)}</option>`).join("");
   const durOpts = (v) => [...new Set([...WZ_DURATIONS, v])].sort((a, b) => a - b).map((m) => `<option value="${m}"${m === v ? " selected" : ""}>${wzDurLabel(m)}</option>`).join("");
   const days = w.week.map((d, i) => `<div class="wz-day">
-      <div class="wz-day-head"><b>${DAYS[i]}</b><button type="button" class="icon-btn small" data-add="${i}" aria-label="Ajouter un créneau le ${DAYS[i].toLowerCase()}"><svg><use href="#i-cal"/></svg></button></div>
+      <div class="wz-day-head"><b>${DAYS[i]}</b><button type="button" class="icon-btn small" data-add="${i}" aria-label="${t("Ajouter un créneau le {day}", { day: low(DAYS[i]) })}"><svg><use href="#i-cal"/></svg></button></div>
       ${d.slots.length ? d.slots.map((s, j) => `<div class="wz-slot ${s.audience}">
         <div class="wz-slot-top"><select data-f="start" data-d="${i}" data-s="${j}" aria-label="Heure">${timeOpts(s.start)}</select>
           <button type="button" class="case-x" data-del="${i}:${j}" aria-label="Retirer ce créneau">${icon("x")}</button></div>
@@ -1074,7 +1084,7 @@ function caseHTML(b) {
          <button type="button" class="case-x" data-clear="${b.id}" aria-label="Retirer ${esc(it.title)}">${icon("x")}</button></div>`
     : `<div class="case-empty">Poser une carte</div>`;
   return `<div class="case ${b.audience}${it ? " filled" : ""}${b.confirmed ? " confirmed" : ""}" data-entry="${b.id}" role="button" tabindex="0"
-      aria-label="${esc(b.weekday)} ${b.start}, ${esc(AUDIENCE[b.audience])}${it ? ", " + esc(it.title) : ", vide"}">
+      aria-label="${esc(dayName(b.date))} ${b.start}, ${esc(t(AUDIENCE[b.audience]))}${it ? ", " + esc(it.title) : ", " + t("vide")}">
     <div class="case-top"><span class="time">${b.start}</span><span class="badge ${b.audience}">${esc(AUDIENCE[b.audience])}</span><span class="muted small">${esc(b.label || "")} · ${b.max_minutes} min max</span></div>
     ${body}
   </div>`;
@@ -1429,9 +1439,9 @@ const TIMES = [];
 for (let h = 6; h < 24; h++) for (const m of ["00", "15", "30", "45"]) TIMES.push(`${String(h).padStart(2, "0")}:${m}`);
 function timeOptions(value) {
   const list = TIMES.includes(value) ? TIMES : [...TIMES, value].sort();
-  return list.map((t) => `<option ${t === value ? "selected" : ""}>${t.replace(":", " h ")}</option>`).join("");
+  return list.map((t) => `<option ${t === value ? "selected" : ""}>${hm(t)}</option>`).join("");
 }
-const readTime = (v) => v.replace(" h ", ":");
+const readTime = (v) => v.replace(" h ", ":");  // « 21 h 00 » ou « 21:00 »
 
 async function loadSettings() {
   renderAccount();
@@ -1464,7 +1474,7 @@ const refreshLabel = (m) => (m < 60 ? `${m} min` : `${m / 60} h`);
 function showRefreshAt(at) {
   if (!at) { $("#s-refresh-at").textContent = ""; return; }
   const min = Math.round((Date.now() / 1000 - at) / 60);
-  $("#s-refresh-at").textContent = `Dernière lecture : ${min < 1 ? "à l'instant" : min < 60 ? `il y a ${min} min` : `il y a ${Math.round(min / 60)} h`}`;
+  $("#s-refresh-at").textContent = t("Dernière lecture : {when}", { when: min < 1 ? t("à l'instant") : min < 60 ? t("il y a {n} min", { n: min }) : t("il y a {n} h", { n: Math.round(min / 60) }) });
 }
 $("#refresh-now").onclick = async () => {
   const btn = $("#refresh-now");
@@ -1484,15 +1494,23 @@ const PLAYER_HINTS = {
 };
 function renderWatching() {
   const s = state.settings;
+  $("#s-language").value = LANG;
   $("#s-player").innerHTML = options(state.meta.players, s.player);
   $("#player-hint").textContent = PLAYER_HINTS[s.player] || "";
   $("#s-sync").checked = !!s.sync_collection;
-  $("#coll-name").textContent = `« ${state.meta.collection_name} »`;
+  $("#coll-name").textContent = LANG === "en" ? `“${state.meta.collection_name}”` : `« ${state.meta.collection_name} »`;
   api("/api/wall-link").then((r) => {
     $("#wall-url").value = r.url;
     $("#open-wall").href = r.url;
   }).catch(() => {});
 }
+/* La langue s'applique tout de suite : la page se recharge dans la nouvelle langue */
+$("#s-language").addEventListener("change", async (ev) => {
+  try {
+    await api("/api/settings", { method: "PUT", body: JSON.stringify({ language: ev.target.value }) });
+    location.reload();
+  } catch (e) { toast(e.message); ev.target.value = LANG; }
+});
 $("#s-player").addEventListener("change", (ev) => {
   state.settings.player = ev.target.value;
   $("#player-hint").textContent = PLAYER_HINTS[ev.target.value] || "";
@@ -1510,7 +1528,7 @@ $("#copy-wall").onclick = async () => {
   try { await navigator.clipboard.writeText($("#wall-url").value); toast("Lien copié"); } catch { $("#wall-url").select(); }
 };
 $("#reset-wall").onclick = async () => {
-  if (!confirm("Créer un nouveau lien ? Les écrans qui utilisent l'ancien afficheront « lien invalide ».")) return;
+  if (!confirm(t("Créer un nouveau lien ? Les écrans qui utilisent l'ancien afficheront « lien invalide »."))) return;
   const r = await api("/api/wall-link/reset", { method: "POST" });
   $("#wall-url").value = r.url;
   $("#open-wall").href = r.url;
@@ -1602,7 +1620,7 @@ $("#save").onclick = async () => {
     await api(`/api/plan/regenerate?week=${addDays(state.week || state.status.today, 7)}`, { method: "POST" });
     toast("Réglages enregistrés. La semaine prochaine a été refaite ; pour celle-ci, utilisez « Nouveau programme ».");
   } catch (e) {
-    toast("Oups : " + e.message);
+    toast(t("Oups : {msg}", { msg: translate(e.message) }));
   } finally {
     $("#save").disabled = false;
   }
@@ -1632,11 +1650,11 @@ async function loadJellyfinUsers() {
   const current = state.jfUser;
   const names = [...new Set([...users, ...(current ? [current] : [])])];
   sel.innerHTML = `<option value="">Le premier administrateur</option>` +
-    names.map((n) => `<option ${n === current ? "selected" : ""}>${esc(n)}</option>`).join("");
+    names.map((n) => `<option value="${esc(n)}" translate="no" ${n === current ? "selected" : ""}>${esc(n)}</option>`).join("");
   for (const [id, cur] of [["#jf-user-kids", state.jfKids], ["#jf-user-family", state.jfFamily]]) {
     const all = [...new Set([...users, ...(cur ? [cur] : [])])];
     $(id).innerHTML = `<option value="">Le même que les parents</option>` +
-      all.map((n) => `<option ${n === cur ? "selected" : ""}>${esc(n)}</option>`).join("");
+      all.map((n) => `<option value="${esc(n)}" translate="no" ${n === cur ? "selected" : ""}>${esc(n)}</option>`).join("");
   }
 }
 
@@ -1670,7 +1688,7 @@ $("#save-conn").onclick = async () => {
       : "Enregistré, mais une connexion ne répond pas : voir le message rouge.");
     await loadWeek();
   } catch (e) {
-    toast("Oups : " + e.message);
+    toast(t("Oups : {msg}", { msg: translate(e.message) }));
   } finally {
     btn.disabled = false;
     btn.lastChild.textContent = "Enregistrer et tester";
@@ -1707,7 +1725,7 @@ function renderUsers(users) {
   $("#users-list").innerHTML = users.map((u) => `
     <div class="user-row" data-id="${u.id}">
       <span class="avatar">${esc(u.username.slice(0, 1).toUpperCase())}</span>
-      <b>${esc(u.username)}${u.id === state.user.id ? ' <small class="muted">(vous)</small>' : ""}</b>
+      <b><span translate="no">${esc(u.username)}</span>${u.id === state.user.id ? ' <small class="muted">(vous)</small>' : ""}</b>
       <select data-role ${u.id === state.user.id ? "disabled" : ""} aria-label="Rôle de ${esc(u.username)}">
         <option value="famille" ${u.role === "famille" ? "selected" : ""}>Famille</option>
         <option value="admin" ${u.role === "admin" ? "selected" : ""}>Administrateur</option>
@@ -1734,12 +1752,12 @@ $("#users-list").addEventListener("click", async (ev) => {
   const id = row.dataset.id, name = $("b", row).textContent;
   try {
     if (ev.target.closest("[data-reset]")) {
-      const pw = prompt(`Nouveau mot de passe pour ${name} (6 caractères minimum) :`);
+      const pw = prompt(t("Nouveau mot de passe pour {name} (6 caractères minimum) :", { name }));
       if (!pw) return;
       await api(`/api/users/${id}`, { method: "PUT", body: JSON.stringify({ password: pw }) });
       toast(`Mot de passe de ${name} changé. Ses appareils devront se reconnecter.`);
     } else if (ev.target.closest("[data-delete]")) {
-      if (!confirm(`Supprimer le compte de ${name} ?`)) return;
+      if (!confirm(t("Supprimer le compte de {name} ?", { name }))) return;
       renderUsers((await api(`/api/users/${id}`, { method: "DELETE" })).users);
       toast("Compte supprimé");
     }

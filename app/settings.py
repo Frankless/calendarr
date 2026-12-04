@@ -53,6 +53,9 @@ DEFAULT_SETTINGS = {
     # Guide de premier démarrage : "pending" juste après la création du compte administrateur,
     # "done" une fois terminé ou passé (les installations existantes ne le voient pas)
     "onboarding": "done",
+    # Langue de l'interface : "fr" ou "en". Vide = pas encore choisie (installations d'avant
+    # ce réglage : français ; nouvelle installation : la langue du navigateur au premier compte)
+    "language": "",
     "liked_genres": [],
     "avoided_genres": ["Horror"],
     # Comment la famille regarde : "jellyfin", "infuse" (sur ce téléphone/iPad) ou "appletv" (Infuse sur l'Apple TV)
@@ -101,6 +104,8 @@ def save(data: dict) -> dict:
     if clean.get("player") not in PLAYERS:
         clean["player"] = "jellyfin"
     clean["sync_collection"] = bool(clean.get("sync_collection"))
+    if clean.get("language") not in ("", "fr", "en"):
+        clean["language"] = ""
     if clean.get("onboarding") not in ("pending", "done"):
         clean["onboarding"] = "done"
     try:

@@ -3,8 +3,12 @@
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const DAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
-const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const DAYS = LANG === "en"
+  ? ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+  : ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+const MONTHS = LANG === "en"
+  ? ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+  : ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const AUDIENCE = { enfants: "Les enfants", famille: "Toute la famille", adultes: "Les parents" };
 const token = new URLSearchParams(location.search).get("token") || "";
 
@@ -16,14 +20,14 @@ const parse = (iso) => { const [y, m, d] = iso.split("-").map(Number); return ne
 function hue(text) { let h = 0; for (const c of text) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
 const fakeBg = (it) => { const h = hue(it.title || ""); return `linear-gradient(160deg,hsl(${h} 45% 38%),hsl(${(h + 50) % 360} 55% 16%))`; };
 function cover(it) {
-  const fb = `<b>${esc(it.title)}</b><small>${it.year || ""}</small>`;
+  const fb = `<b translate="no">${esc(it.title)}</b><small>${it.year || ""}</small>`;
   if (it.poster) return `<div class="cover" style="background:${fakeBg(it)}"><img src="${esc(it.poster)}" alt="" onerror="this.remove()"></div>`;
   return `<div class="cover fake" style="background:${fakeBg(it)}">${fb}</div>`;
 }
 function ageLabel(it) {
   if (it.age === undefined || it.age === null) return "";
   if (!it.cert && it.age >= 16) return "";
-  return it.age === 0 ? "Tous publics" : `Dès ${it.age} ans`;
+  return it.age === 0 ? t("Tous publics") : t("Dès {age} ans", { age: it.age });
 }
 function when(e) {
   const today = isoDay(new Date());
@@ -58,15 +62,15 @@ function render() {
   const it = e.item;
   const bg = it.poster ? `background-image:url('${esc(it.poster)}')` : `background:${fakeBg(it)}`;
   const eps = (e.episodes || []).map((x) => x.code).join(" · ");
-  const atv = e.appletv ? `<div class="wall-atv">Sur l'Apple TV : ${esc(e.appletv.where)}${e.appletv.episode ? ` · ${esc(e.appletv.episode)}` : ""}</div>` : "";
+  const atv = e.appletv ? `<div class="wall-atv">${t("Sur l'Apple TV : {where}", { where: esc(t(e.appletv.where)) })}${e.appletv.episode ? ` · ${esc(e.appletv.episode)}` : ""}</div>` : "";
   $("#wall").innerHTML = `
     <section class="wall-hero">
       <div class="hero-bg" style="${bg}"></div>
       ${cover(it)}
       <div>
-        <p class="wall-kicker">${e.confirmed ? "" : "Idée · "}${when(e)} · ${e.start}</p>
-        <h1 class="wall-title">${esc(it.title)}</h1>
-        <p class="wall-meta">${esc(AUDIENCE[e.audience] || "")}${e.label ? " · " + esc(e.label) : ""} · ${e.start} – ${e.end}</p>
+        <p class="wall-kicker">${e.confirmed ? "" : t("Idée") + " · "}${t(when(e))} · ${e.start}</p>
+        <h1 class="wall-title" translate="no">${esc(it.title)}</h1>
+        <p class="wall-meta">${esc(t(AUDIENCE[e.audience] || ""))}${e.label ? " · " + esc(t(e.label)) : ""} · ${e.start} – ${e.end}</p>
         <div class="badges"><span class="badge ${it.kind}">${it.kind === "film" ? "Film" : "Série"}</span>${ageLabel(it) ? `<span class="badge">${ageLabel(it)}</span>` : ""}</div>
         ${eps ? `<div class="wall-eps">${esc(eps)}</div>` : ""}
         ${atv}
@@ -75,7 +79,7 @@ function render() {
     <aside class="wall-next">
       <h2>Ensuite</h2>
       ${rest.slice(0, 4).map((x) => `
-        <div class="wall-item">${cover(x.item)}<div><p>${x.confirmed ? "" : "Idée · "}${when(x)} · ${x.start}</p><b>${esc(x.item.title)}</b><span>${esc(AUDIENCE[x.audience] || "")}${x.episodes?.length ? " · " + x.episodes[0].code : ""}</span></div></div>`).join("")}
+        <div class="wall-item">${cover(x.item)}<div><p>${x.confirmed ? "" : t("Idée") + " · "}${t(when(x))} · ${x.start}</p><b translate="no">${esc(x.item.title)}</b><span>${esc(t(AUDIENCE[x.audience] || ""))}${x.episodes?.length ? " · " + x.episodes[0].code : ""}</span></div></div>`).join("")}
     </aside>`;
 }
 

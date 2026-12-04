@@ -245,6 +245,7 @@ main { padding: 24px 32px 96px; max-width: 1280px; }
   content: "Aujourd'hui"; margin-left: 8px; padding: 0 8px; border-radius: 999px;
   background: var(--accent-soft); color: var(--accent-text); font-size: var(--fs-xs); line-height: 20px; display: inline-block;
 }
+:root[lang="en"] .day.today .day-head span::after { content: "Today"; }
 .day.past { opacity: .55; }
 .day-items { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 12px; }
 
@@ -717,6 +718,7 @@ a.mini { text-decoration: none; }
 /* « Vu » */
 .prog.watched { opacity: .72; }
 .prog.watched h3::after { content: " · vu"; color: var(--text-2); font-weight: 400; }
+:root[lang="en"] .prog.watched h3::after { content: " · watched"; }
 .mini.seen-btn.on { color: var(--accent-text); border-color: var(--accent-soft); background: var(--accent-soft); }
 #jf-user-kids, #jf-user-family { margin-top: 2px; }
 

@@ -7,6 +7,8 @@ import os
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+from . import i18n
+
 TZ = ZoneInfo(os.environ.get("TZ", "Europe/Brussels"))
 
 AUD = {"enfants": "les enfants", "famille": "toute la famille", "adultes": "les parents"}
@@ -49,6 +51,7 @@ def _stamp(dt: datetime) -> str:
 
 
 def build(plans: list[dict], reminder_minutes: int = 15) -> str:
+    lang = i18n.current()
     now = _stamp(datetime.now(timezone.utc))
     lines = [
         "BEGIN:VCALENDAR",
@@ -57,7 +60,7 @@ def build(plans: list[dict], reminder_minutes: int = 15) -> str:
         "CALSCALE:GREGORIAN",
         "METHOD:PUBLISH",
         "X-WR-CALNAME:Calendarr",
-        "X-WR-CALDESC:Le programme télé de la famille",
+        "X-WR-CALDESC:" + i18n.t("Le programme télé de la famille", lang),
         "X-PUBLISHED-TTL:PT1H",
         "REFRESH-INTERVAL;VALUE=DURATION:PT1H",
     ]
@@ -68,14 +71,15 @@ def build(plans: list[dict], reminder_minutes: int = 15) -> str:
                 continue
             start = _utc(e["date"], e["start"])
             end = start + timedelta(minutes=int(e.get("duration") or 60))
-            title = item["title"]
+            title = i18n.t(item["title"], lang)  # les titres d'exemple existent dans les deux langues
             if e.get("episodes"):
                 eps = e["episodes"]
                 title += f" · {eps[0]['code']}" + (f"→{eps[-1]['code'][-3:]}" if len(eps) > 1 else "")
             summary = f"{'🎬' if item['kind'] == 'film' else '📺'} {title}"
-            desc = [f"{e.get('label') or 'Programme'} pour {AUD.get(e['audience'], '')}."]
+            desc = [i18n.t("{label} pour {audience}.", lang, label=i18n.t(e.get("label") or "Programme", lang),
+                           audience=i18n.t(AUD.get(e["audience"], ""), lang))]
             if e.get("reason"):
-                desc.append(e["reason"] + ".")
+                desc.append(i18n.t(e["reason"], lang) + ".")
             for ep in e.get("episodes", []):
                 desc.append(f"{ep['code']} {ep.get('name') or ''}".strip())
             if item.get("overview"):

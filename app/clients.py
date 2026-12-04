@@ -15,6 +15,8 @@ from pathlib import Path
 
 import httpx
 
+from . import i18n
+
 log = logging.getLogger("calendarr")
 
 TIMEOUT = httpx.Timeout(20.0)
@@ -392,13 +394,13 @@ async def jellyfin_set_episodes_played(series_jf_id: str, codes: list[str], play
 
 
 COLLECTION_PREFIX = "Calendarr · "
-MONTHS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
-             "septembre", "octobre", "novembre", "décembre"]
 
 
 def collection_name(week_start: date) -> str:
-    """« Calendarr · Semaine du 23 novembre »"""
-    return f"{COLLECTION_PREFIX}Semaine du {week_start.day} {MONTHS_FR[week_start.month - 1]}"
+    """« Calendarr · Semaine du 23 novembre » (ou « Week of November 23 »)"""
+    lang = i18n.current()
+    return COLLECTION_PREFIX + i18n.t("Semaine du {day} {month}", lang, day=week_start.day,
+                                      month=i18n.MONTHS[lang][week_start.month - 1])
 
 
 async def jellyfin_sync_collection(name: str, item_ids: list[str]) -> str:

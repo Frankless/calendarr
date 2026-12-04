@@ -15,6 +15,9 @@ le programme s'ajoute à votre calendrier iCloud.
 
 L'app suit le réglage clair ou sombre de l'appareil.
 
+Calendarr parle français et anglais. Au premier lancement, il prend la langue du navigateur ; on la change
+à tout moment dans Réglages → Langue (l'interface, le calendrier et la collection Jellyfin suivent).
+
 ## Ce que fait Calendarr
 
 En ouvrant l'app, on tombe sur « Ce soir » : ce qu'on regarde maintenant, en grand, avec trois boutons.

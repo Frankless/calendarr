@@ -8,8 +8,8 @@ A family TV schedule built from your *arr stack.
 series) and at what you have already watched (Jellyfin), then plans the week. It takes into account when
 the evening can start and how old the kids are, and the schedule shows up in your iCloud calendar.
 
-The app itself is in French: it was made for a French-speaking family. Labels quoted below are the ones
-you will see on screen, with a translation.
+Calendarr speaks English and French. On first launch it uses your browser's language, and you can switch
+at any time in Settings → Language (the interface, the calendar and the Jellyfin collection follow).
 
 | Dark | Light |
 |---|---|
@@ -19,52 +19,52 @@ The app follows the light or dark setting of the device.
 
 ## What it does
 
-The app opens on "Ce soir" (Tonight): what's on now, in large, with three buttons. "▶ Regarder" (Watch)
-opens the title in Jellyfin, at the right episode for a series in progress. "Autre idée" (Another idea)
-suggests something else. "Pas ce soir" (Not tonight) removes it. The next three programs sit right below.
+The app opens on "Tonight": what's on now, in large, with three buttons. "▶ Watch" opens the title in
+Jellyfin, at the right episode for a series in progress. "Another idea" suggests something else. "Not
+tonight" removes it. The next three programs sit right below.
 
 For each slot of your typical week, for example "Wednesday 3:30 pm, the kids, a movie of 1 h 30 at most",
 Calendarr picks a title from the library that:
 
 - fits in the slot (no 2 h 30 movie on a Monday at 9 pm);
-- suits the audience, based on the movie or series rating (G, PG, Tous publics, 12…);
+- suits the audience, based on the movie or series rating (G, PG, 12…);
 - has never been watched, or not for a long time, according to Jellyfin;
 - for a series, continues where you left off, one or two episodes per evening. Very short episodes, such
   as cartoons, are grouped.
 
-Nothing is scheduled until the family chooses it. What Calendarr proposes is an "Idée" (idea), shown as a
-quiet card; "On le garde" (Keep it) or "On regarde ça" (Let's watch this) confirms it. Only confirmed
+Nothing is scheduled until the family chooses it. What Calendarr proposes is an "Idea", shown as a quiet
+card; "Keep it" or "Let's watch this" confirms it. Only confirmed
 programs go to the iCloud calendar and the Jellyfin collection.
 
-"Composer la semaine" (Compose the week), in the Semaine page, lays the week's slots out as empty cases,
+"Compose the week", in the Week page, lays the week's slots out as empty cases,
 with a hand of five cards below: the next episode of the series you're watching, titles you liked in
-"Surprends-moi" and suggested movies (age, length, tastes, not seen yet). Drag a card onto a case, or tap
+"Surprise me" and suggested movies (age, length, tastes, not seen yet). Drag a card onto a case, or tap
 the card and then the case; cases that don't suit the card (audience, length) are dimmed. A case can stay
-empty. "Autre main" (Another hand) deals new cards, the × on a card ("Pas cette semaine", Not this week)
-sets it aside for the week, and "C'est bon pour la semaine" (Good for this week) confirms what was placed.
+empty. "New hand" deals new cards, the × on a card ("Not this week") sets it aside for the week, and "Done for
+the week" confirms what was placed.
 Until then, everything stays an idea.
 
 ![Compose the week](docs/composer.png)
 
-Series have three states, set in the "Séries" page: "On la regarde" (watching: its next episodes can be
-scheduled), "Plus tard" (later: never scheduled, with an optional reminder in 1, 3 or 6 months or on a
-date) and "Pas pour nous" (not for us: hidden everywhere). Each series also has an audience (parents,
-kids, family). On first launch, series already started in Jellyfin are "On la regarde" and the others
-"Plus tard". A series newly downloaded by Sonarr lands in "À classer" (to sort), which only the
-administrator can sort; family accounts can start a "Plus tard" series with "On commence".
+Series have three states, set in the "Series" page: "We're watching" (its next episodes can be
+scheduled), "Later" (never scheduled, with an optional reminder in 1, 3 or 6 months or on a date) and "Not
+for us" (hidden everywhere). Each series also has an audience (parents,
+kids, family). On first launch, series already started in Jellyfin are "We're watching" and the others
+"Later". A series newly downloaded by Sonarr lands in "To sort", which only the administrator can sort;
+family accounts can start a "Later" series with "Let's start".
 
-"Autre idée" opens a list of suggestions for the slot: pick one, or let chance decide. On each card,
-"On l'a vu" (We watched it) marks the movie or the episodes as watched in Jellyfin, for the right family
-member. On an upcoming program, "Déjà vu" (Already seen) drops the movie and opens the suggestions to
+"Another idea" opens a list of suggestions for the slot: pick one, or let chance decide. On each card,
+"We watched it" marks the movie or the episodes as watched in Jellyfin, for the right family
+member. On an upcoming program, "Already seen" drops the movie and opens the suggestions to
 choose something else. A day without slots stays a screen-free evening. That's on purpose: the idea is
 to watch less, but better.
 
-"Surprends-moi" (Surprise me) is a deck of cards to swipe. Right: the title goes into the next slot that
+"Surprise me" is a deck of cards to swipe. Right: the title goes into the next slot that
 suits it. Left: it won't come back. Up: marked as watched. Down: it comes back in two weeks. In the
-"Pour nous deux" (For the two of us) deck, each parent swipes on their own account, and when you both say
+"For the two of us" deck, each parent swipes on their own account, and when you both say
 yes, it's a match and the movie is scheduled.
 
-"À venir" (Coming up) lists new episodes (Sonarr) and movie releases (Radarr) for the next three weeks.
+"Coming up" lists new episodes (Sonarr) and movie releases (Radarr) for the next three weeks.
 The schedule can also be added to an iPhone, a Mac, Google Calendar or Outlook, with a reminder 15
 minutes before, and keeps itself up to date.
 
@@ -100,14 +100,14 @@ Open `http://NAS-ADDRESS:7979` in a browser. On first launch, Calendarr asks you
 administrator account. Do it right away: until that account exists, anyone on your network can create
 it. The app then starts with a sample library.
 
-A short guide follows, in five steps: connect Radarr, Sonarr and Jellyfin; draw "Ma semaine idéale" (your
-ideal viewing week: day, time, who watches, maximum length), starting from ready-made templates such as
-"Soirées parents lun-ven 21 h" or from scratch; sort your series; enter the kids' ages; compose the first
-week. Every step can be skipped, and the guide can be opened again from Réglages → Guide de démarrage.
+A short guide follows, in five steps: connect Radarr, Sonarr and Jellyfin; draw "My ideal viewing
+week" (day, time, who watches, maximum length), starting from ready-made templates such as "Parents'
+evenings Mon–Fri 9 pm" or from scratch; sort your series; enter the kids' ages; compose the first week.
+Every step can be skipped, and the guide can be opened again from Settings → Getting started guide.
 
 ### 3. Connect Radarr, Sonarr and Jellyfin
 
-In Réglages → Connexions (Settings → Connections), fill in each service:
+In Settings → Connections, fill in each service:
 
 | Field | Where to find it |
 |---|---|
@@ -118,7 +118,7 @@ In Réglages → Connexions (Settings → Connections), fill in each service:
 | Parents' history | The Jellyfin user whose watch history is used for the parents' slots |
 | Kids' and family history | Optional: if the kids have their own Jellyfin user, their watch history and series progress are used for their slots |
 
-"Enregistrer et tester" (Save and test) turns the status dots green and rebuilds the week with your real
+"Save and test" turns the status dots green and rebuilds the week with your real
 library.
 
 If the services run on the same NAS, use the NAS IP address, not `localhost`: for Calendarr, `localhost`
@@ -130,15 +130,15 @@ old one.
 
 ### 4. Family accounts
 
-In Réglages → Comptes (Settings → Accounts), the administrator creates one account per person. Each person
+In Settings → Accounts, the administrator creates one account per person. Each person
 stays signed in for 30 days on their device.
 
 | Role | What they can do |
 |---|---|
-| Administrateur (Administrator) | Everything: connections, accounts, family, typical week. |
-| Famille (Family) | See the schedule, ask for another idea, remove or schedule a title, see what's coming up, change their password. |
+| Administrator | Everything: connections, accounts, family, typical week. |
+| Family | See the schedule, ask for another idea, remove or schedule a title, see what's coming up, change their password. |
 
-Everyone changes their password in "Mon compte" (My account), and the administrator can set a new one
+Everyone changes their password in "My account", and the administrator can set a new one
 for someone who forgot it. Changing a password signs out the account's other devices.
 
 If the administrator password is lost: stop the project, delete `config/users.json`, start it again.
@@ -164,24 +164,24 @@ The `RADARR_URL`, `RADARR_API_KEY`, `SONARR_URL`, `SONARR_API_KEY`, `JELLYFIN_UR
 ## On iPhone and iPad
 
 In Safari, open Calendarr, tap Share, then "Add to Home Screen". Calendarr then opens full screen, like
-an app. On an iPad standing in the kitchen, "Garder l'écran allumé" (Keep the screen on, at the top of
-Ce soir) stops it from going to sleep.
+an app. On an iPad standing in the kitchen, "Keep the screen on" (at the top of
+Tonight) stops it from going to sleep.
 
-For "▶ Regarder" to work from a phone, the Jellyfin address must be reachable from the phone. If the one
+For "▶ Watch" to work from a phone, the Jellyfin address must be reachable from the phone. If the one
 in Settings → Connections only works on the NAS (`http://jellyfin:8096`, for example), also fill in the
 field for opening Jellyfin from the phone or iPad.
 
 ## Infuse on Apple TV
 
-In Réglages → Regarder (Settings → Watching), choose how the family watches:
+In Settings → Watch, choose how the family watches:
 
 | Choice | What the button does |
 |---|---|
-| Jellyfin | "▶ Regarder" opens the title in Jellyfin. |
-| Infuse on the phone or iPad | "▶ Regarder" opens Infuse on the device, at the right movie or episode (check with your Infuse version). |
-| Infuse on Apple TV | A web page can't start a movie on an Apple TV. The button becomes "Sur l'Apple TV" and tells you where to find the title in Infuse, and which episode to play. |
+| Jellyfin | "▶ Watch" opens the title in Jellyfin. |
+| Infuse on the phone or iPad | "▶ Watch" opens Infuse on the device, at the right movie or episode (check with your Infuse version). |
+| Infuse on Apple TV | A web page can't start a movie on an Apple TV. The button becomes "On Apple TV" and tells you where to find the title in Infuse, and which episode to play. |
 
-With the weekly collection option, Calendarr creates a "Calendarr · Semaine du 23 novembre" collection in
+With the weekly collection option, Calendarr creates a "Calendarr · Week of November 23" collection in
 Jellyfin with what is left to watch this week. Past days drop out, and on Monday the new collection
 replaces the old one. Only the collection is deleted, never the movies, so there is only ever one
 Calendarr collection; just don't name a collection "Calendarr · …" yourself. If Infuse is connected to
@@ -189,7 +189,7 @@ your Jellyfin, the collection shows up in Infuse with the others.
 
 ## Kitchen screen
 
-Settings → Watching also gives the link to the kitchen screen. Opened on a wall tablet, a smart display or
+Settings → Watch also gives the link to the kitchen screen. Opened on a wall tablet, a smart display or
 a TV, it shows the time, Tonight in large and what comes next, and refreshes on its own, in landscape or
 portrait. It needs no sign-in and can't change anything. The link contains a secret key: if you lose
 track of where it is, create a new one and the old one stops working.
@@ -197,8 +197,7 @@ track of where it is, create a new one and the old one stops working.
 ## The schedule in the iPhone calendar
 
 1. On the iPhone, connected to the home Wi-Fi, open Calendarr.
-2. Tap "Ajouter au calendrier" (Add to calendar), then "S'abonner sur cet appareil" (Subscribe on this
-   device).
+2. Tap "Add to calendar", then "Subscribe on this device".
 3. Confirm. The schedule appears in the Calendar app, with a reminder 15 minutes before.
 
 Do the same on the other family members' phones.
@@ -219,7 +218,7 @@ Settings lets you change:
   "PG" movie is allowed, a "PG-13" one isn't);
 - the number of episodes per evening, how long before a movie can be rewatched, and the reminder;
 - how often Calendarr reads Radarr, Sonarr and Jellyfin again (every hour by default, from 10 minutes to
-  once a day), with a "Relire maintenant" (Read now) button;
+  once a day), with a "Re-read now" button;
 - liked or avoided genres (tap a genre once to like it, twice to avoid it);
 - the typical week: for each day, slots with a time, a maximum length, an audience (kids, family,
   parents), a type (movie, series, documentary, any) and a name.
@@ -231,13 +230,12 @@ The default typical week:
 | Monday | 9 pm, series for the parents (60 min) |
 | Tuesday | screen-free evening |
 | Wednesday | 3:30 pm, movie for the kids (1 h 30) |
-| Thursday | 9 pm, "la grande première", movie for the parents (2 h 15) |
+| Thursday | 9 pm, "the big premiere", movie for the parents (2 h 15) |
 | Friday | 6:30 pm, family movie (1 h 45) |
 | Saturday | 5 pm, cartoon; 9 pm, movie night (2 h 30) |
 | Sunday | 8:45 pm, documentary (60 min) |
 
-After a change, "Enregistrer" (Save) rebuilds next week. For the current week, use "Nouveau programme"
-(New schedule).
+After a change, "Save" rebuilds next week. For the current week, use "New schedule".
 
 ## Updating
 
@@ -249,9 +247,9 @@ version is released. Your settings and schedules stay in the `config/` folder.
 
 | Problem | Fix |
 |---|---|
-| Red dot "Injoignable" (unreachable) | The address is wrong, or the container can't see the other service. Try the NAS IP address rather than `localhost`. |
-| "Clé API refusée" (API key rejected) | Copy the key again, without spaces at the start or end. |
-| "Rien ne correspond" (Nothing fits) on a slot | The slot is too short, the maximum age too low, or everything has been watched. Widen the slot in Settings. |
+| Red dot "Unreachable" | The address is wrong, or the container can't see the other service. Try the NAS IP address rather than `localhost`. |
+| "API key refused" | Copy the key again, without spaces at the start or end. |
+| "Nothing in the library fits" on a slot | The slot is too short, the maximum age too low, or everything has been watched. Widen the slot in Settings. |
 | The NAS can't pull the image ("unauthorized") | On GitHub, open the `calendarr` package (Packages tab of your profile), then Package settings → Change visibility → Public. |
 | Understanding what's going on | The container log in the Docker interface, or `docker logs calendarr`. |
 
