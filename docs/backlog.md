@@ -60,8 +60,11 @@ ans", i.e. "All ages", "12 and up").
   (next episodes of watched series, titles liked in "Surprends-moi", suggested movies). Drag or tap to
   place, incompatible cases dimmed, "Autre main", "Pas cette semaine", "C'est bon pour la semaine". On
   large screens the week is shown in columns, on phones the hand scrolls sideways.
-- [ ] Step 4: first-run walkthrough.
+- [x] Step 4: first-run walkthrough. Shown once after the administrator account is created
+  (`onboarding: "pending"` in settings.json): connections, ideal week with templates, series, kids'
+  ages, first week composed with the deck. Every step can be skipped; reopened from Réglages.
 - [ ] Step 5: the Sunday card.
+- [ ] English interface (language choice in Réglages, French by default).
 
 ## P2: Jellyfin and Infuse
 

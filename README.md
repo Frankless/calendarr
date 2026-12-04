@@ -100,6 +100,11 @@ Open `http://NAS-ADDRESS:7979` in a browser. On first launch, Calendarr asks you
 administrator account. Do it right away: until that account exists, anyone on your network can create
 it. The app then starts with a sample library.
 
+A short guide follows, in five steps: connect Radarr, Sonarr and Jellyfin; draw "Ma semaine idéale" (your
+ideal viewing week: day, time, who watches, maximum length), starting from ready-made templates such as
+"Soirées parents lun-ven 21 h" or from scratch; sort your series; enter the kids' ages; compose the first
+week. Every step can be skipped, and the guide can be opened again from Réglages → Guide de démarrage.
+
 ### 3. Connect Radarr, Sonarr and Jellyfin
 
 In Réglages → Connexions (Settings → Connections), fill in each service:
@@ -291,3 +296,6 @@ It all runs on Python 3.12 with FastAPI, in a single Docker image.
 Calendarr is built by a non-developer with the help of an AI (Claude). It runs daily on my own NAS, but it
 has not been audited by a professional. Please read the code before exposing it to the internet, and keep it
 on your home network or behind a VPN.
+
+Calendarr is released under the [MIT license](LICENSE): you can use, change and share it, even
+commercially, as long as you keep the copyright notice. It comes with no warranty.

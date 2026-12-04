@@ -115,6 +115,7 @@ async def auth_setup(request: Request, data: dict = Body(...)):
         auth.create_user(data.get("username", ""), data.get("password", ""), "admin")
     except ValueError as exc:
         _fail(str(exc))
+    settings.save({"onboarding": "pending"})  # le guide de démarrage s'ouvre juste après
     user = auth.verify(data["username"], data["password"])
     response = JSONResponse({"user": auth.public(user)})
     _set_cookie(request, response, user)
@@ -253,6 +254,7 @@ async def status(request: Request):
         "calendar_url": ics_url,
         "webcal_url": ics_url.replace("https://", "webcal://").replace("http://", "webcal://"),
         "today": ics.today_local().isoformat(),
+        "onboarding": settings.load().get("onboarding", "done"),
     }
 
 

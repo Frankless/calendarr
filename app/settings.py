@@ -50,6 +50,9 @@ DEFAULT_SETTINGS = {
     "reminder_minutes": 15,
     # Toutes les combien de minutes Calendarr redemande la bibliothèque à Radarr, Sonarr et Jellyfin
     "refresh_minutes": 60,
+    # Guide de premier démarrage : "pending" juste après la création du compte administrateur,
+    # "done" une fois terminé ou passé (les installations existantes ne le voient pas)
+    "onboarding": "done",
     "liked_genres": [],
     "avoided_genres": ["Horror"],
     # Comment la famille regarde : "jellyfin", "infuse" (sur ce téléphone/iPad) ou "appletv" (Infuse sur l'Apple TV)
@@ -98,6 +101,8 @@ def save(data: dict) -> dict:
     if clean.get("player") not in PLAYERS:
         clean["player"] = "jellyfin"
     clean["sync_collection"] = bool(clean.get("sync_collection"))
+    if clean.get("onboarding") not in ("pending", "done"):
+        clean["onboarding"] = "done"
     try:
         refresh = int(clean.get("refresh_minutes"))
     except (TypeError, ValueError):

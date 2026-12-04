@@ -131,6 +131,28 @@
           <div class="match-pop" id="match-pop" hidden><div><span>♥</span><h2>C'est un match !</h2><p id="match-text"></p></div></div>
         </section>
 
+        <!-- PREMIER DÉMARRAGE -->
+        <section id="view-welcome" class="view" hidden>
+          <div class="wz">
+            <div class="wz-top">
+              <ol class="wz-steps" id="wz-steps" aria-label="Étapes du guide"></ol>
+              <button type="button" class="link quiet" id="wz-quit">Quitter le guide</button>
+            </div>
+            <div class="wz-head">
+              <p class="wz-kicker" id="wz-kicker"></p>
+              <h1 id="wz-title"></h1>
+              <p class="muted" id="wz-sub"></p>
+            </div>
+            <div id="wz-body" class="wz-body"></div>
+            <div class="wz-nav">
+              <button type="button" class="btn secondary" id="wz-prev" aria-label="Précédent"><svg><use href="#i-left"/></svg><span>Précédent</span></button>
+              <span class="wz-spacer"></span>
+              <button type="button" class="link quiet" id="wz-skip">Passer cette étape</button>
+              <button type="button" class="btn" id="wz-next">Suivant<svg><use href="#i-right"/></svg></button>
+            </div>
+          </div>
+        </section>
+
         <!-- COMPOSER LA SEMAINE -->
         <section id="view-compose" class="view" hidden>
           <div class="page-head">
@@ -181,7 +203,7 @@
 
         <!-- RÉGLAGES -->
         <section id="view-settings" class="view" hidden>
-          <div class="page-head"><div><h1>Réglages</h1><p id="settings-sub">Votre compte, les connexions, la famille et la semaine type.</p></div></div>
+          <div class="page-head"><div><h1>Réglages</h1><p id="settings-sub">Votre compte, les connexions, la famille et la semaine type.</p></div><button type="button" class="mini admin-only" id="relaunch-wz">Guide de démarrage</button></div>
 
           <div class="settings">
             <div class="set-section">

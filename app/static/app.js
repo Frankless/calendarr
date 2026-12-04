@@ -116,6 +116,9 @@ const neverSeen = (reason) => (reason || "").startsWith("Jamais vu");
 function show(view) {
   $$("[data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === (view === "compose" ? "week" : view)));
   $$(".view").forEach((v) => (v.hidden = v.id !== `view-${view}`));
+  document.body.classList.toggle("onboarding", view === "welcome");
+  if (view !== "welcome") wzRestoreConnections();
+  if (view === "welcome") wzRender();
   if (view === "tonight") loadTonight();
   if (view === "week" && state.plan) renderWeek();
   if (view === "week") requestAnimationFrame(scrollToToday);
@@ -802,6 +805,239 @@ $("#pick-dialog").addEventListener("close", async () => {
     toast("Oups : " + e.message);
   }
 });
+
+/* ---------- Premier démarrage : guide en 5 étapes ---------- */
+const WZ_STEPS = [
+  { key: "connect", label: "Connexions", title: "Brancher votre bibliothèque",
+    sub: "Radarr pour les films, Sonarr pour les séries, Jellyfin pour ce que vous avez déjà vu. Sans connexion, Calendarr montre des exemples : vous pourrez le faire plus tard dans Réglages." },
+  { key: "week", label: "Semaine idéale", title: "Ma semaine idéale de visionnage",
+    sub: "Les moments où vous aimeriez regarder quelque chose. Partez d'un modèle, puis ajustez. Un jour sans créneau reste une soirée sans écran." },
+  { key: "series", label: "Séries", title: "Vos séries",
+    sub: "Seules les séries « On la regarde » sont proposées dans la semaine. Les autres attendent, sans encombrer." },
+  { key: "family", label: "Enfants", title: "Les enfants",
+    sub: "Calendarr lit la classification des films et séries (Tous publics, PG, 12…) pour ne proposer que ce qui convient." },
+  { key: "compose", label: "Première semaine", title: "Composer la première semaine",
+    sub: "Rien n'est programmé tant que vous ne l'avez pas choisi. Posez vos cartes dans les créneaux, puis « C'est bon pour la semaine »." },
+];
+const WZ_TEMPLATES = [
+  { id: "parents", label: "Soirées parents lun-ven 21 h", days: [0, 1, 2, 3, 4], slot: { start: "21:00", max_minutes: 90, audience: "adultes", kind: "any", label: "Soirée des parents" } },
+  { id: "mercredi", label: "Mercredi après-midi enfants 15 h 30", days: [2], slot: { start: "15:30", max_minutes: 90, audience: "enfants", kind: "any", label: "Mercredi des enfants" } },
+  { id: "dimanche", label: "Dimanche famille 18 h 30", days: [6], slot: { start: "18:30", max_minutes: 120, audience: "famille", kind: "any", label: "Dimanche en famille" } },
+];
+const WZ_DURATIONS = [30, 45, 60, 90, 105, 120, 150, 180];
+state.wz = { step: 0, settings: null, week: null, picked: new Set(), changed: false, series: null };
+
+function wzDurLabel(m) { return m < 60 ? `${m} min` : dur(m); }
+
+async function openWelcome(step = 0) {
+  const w = state.wz;
+  w.step = step;
+  w.changed = false;
+  try {
+    const meta = await api("/api/settings");
+    state.meta = meta;
+    w.settings = structuredClone(meta.settings);
+    w.week = structuredClone(meta.settings.week);
+    // les modèles déjà présents dans la semaine enregistrée apparaissent cochés
+    w.picked = new Set(WZ_TEMPLATES.filter((t) => t.days.every((d) =>
+      w.week[d]?.slots.some((x) => x.start === t.slot.start && x.audience === t.slot.audience))).map((t) => t.id));
+  } catch (err) { toast(err.message); return; }
+  show("welcome");
+}
+
+function wzRender() {
+  const w = state.wz, st = WZ_STEPS[w.step];
+  $("#wz-steps").innerHTML = WZ_STEPS.map((s, i) =>
+    `<li class="${i === w.step ? "current" : i < w.step ? "done" : ""}"${i === w.step ? ' aria-current="step"' : ""}><span>${i + 1}</span><b>${esc(s.label)}</b></li>`).join("");
+  $("#wz-kicker").textContent = `Étape ${w.step + 1} sur ${WZ_STEPS.length}`;
+  $("#wz-title").textContent = st.title;
+  $("#wz-sub").textContent = st.sub;
+  $("#wz-prev").hidden = w.step === 0;
+  $("#wz-skip").hidden = st.key === "compose";
+  $("#wz-next").innerHTML = st.key === "compose" ? `${icon("check")}Terminer sans composer` : `Suivant${icon("right")}`;
+  $("#wz-next").classList.toggle("secondary", st.key === "compose");
+  wzRestoreConnections();
+  const body = $("#wz-body");
+  if (st.key === "connect") {
+    body.innerHTML = "";
+    body.appendChild($("#connections .services"));
+    loadConnections();
+  } else if (st.key === "week") {
+    wzRenderWeek();
+  } else if (st.key === "series") {
+    wzRenderSeries();
+  } else if (st.key === "family") {
+    const s = w.settings;
+    body.innerHTML = `<div class="set-fields wz-family">
+      <label class="row"><span>Âge des enfants</span><input id="wz-children" type="text" inputmode="numeric" placeholder="8, 4" value="${esc(s.children_ages.join(", "))}"></label>
+      <label class="row"><span>Âge conseillé max. quand toute la famille regarde</span><input id="wz-age-family" type="number" min="0" max="18" value="${s.max_age_family}"></label>
+      <label class="row"><span>Âge conseillé max. pour les créneaux des enfants</span><input id="wz-age-kids" type="number" min="0" max="18" value="${s.max_age_kids}"></label>
+      <p class="hint">Avec 7, un film « PG » passe, un « PG-13 » non. Les créneaux des parents n'ont pas de limite.</p>
+    </div>`;
+  } else if (st.key === "compose") {
+    body.innerHTML = `<div class="wz-final">
+      <button type="button" class="btn big" id="wz-compose">${icon("surprise")}Composer ma première semaine</button>
+      <p class="hint">Vous pourrez revenir à ce guide à tout moment : Réglages → Guide de démarrage.</p>
+    </div>`;
+    $("#wz-compose").onclick = () => wzFinish(true);
+  }
+  window.scrollTo({ top: 0 });
+}
+
+/* Étape 1 : on emprunte le bloc « Connexions » des Réglages, puis on le rend */
+function wzRestoreConnections() {
+  const services = $("#wz-body .services");
+  if (services) $("#connections").appendChild(services);
+}
+
+/* Étape 2 : la semaine idéale */
+function wzRenderWeek() {
+  const w = state.wz;
+  const chips = WZ_TEMPLATES.map((t) => `<button type="button" class="chip${w.picked.has(t.id) ? " liked" : ""}" data-tpl="${t.id}" aria-pressed="${w.picked.has(t.id)}">${esc(t.label)}</button>`).join("")
+    + `<button type="button" class="chip" data-tpl="zero">Je pars de zéro</button>`;
+  const times = [];
+  for (let m = 6 * 60; m < 24 * 60; m += 15) times.push(`${String(m / 60 | 0).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
+  const timeOpts = (v) => [...new Set([...times, v])].sort().map((t) => `<option value="${t}"${t === v ? " selected" : ""}>${t.replace(":", " h ")}</option>`).join("");
+  const short = { adultes: "Parents", enfants: "Enfants", famille: "Famille" };
+  const audOpts = (v) => Object.entries(state.meta.audiences).map(([k, l]) => `<option value="${k}"${k === v ? " selected" : ""}>${esc(short[k] || l)}</option>`).join("");
+  const durOpts = (v) => [...new Set([...WZ_DURATIONS, v])].sort((a, b) => a - b).map((m) => `<option value="${m}"${m === v ? " selected" : ""}>${wzDurLabel(m)}</option>`).join("");
+  const days = w.week.map((d, i) => `<div class="wz-day">
+      <div class="wz-day-head"><b>${DAYS[i]}</b><button type="button" class="icon-btn small" data-add="${i}" aria-label="Ajouter un créneau le ${DAYS[i].toLowerCase()}"><svg><use href="#i-cal"/></svg></button></div>
+      ${d.slots.length ? d.slots.map((s, j) => `<div class="wz-slot ${s.audience}">
+        <div class="wz-slot-top"><select data-f="start" data-d="${i}" data-s="${j}" aria-label="Heure">${timeOpts(s.start)}</select>
+          <button type="button" class="case-x" data-del="${i}:${j}" aria-label="Retirer ce créneau">${icon("x")}</button></div>
+        <select data-f="audience" data-d="${i}" data-s="${j}" aria-label="Public">${audOpts(s.audience)}</select>
+        <select data-f="max_minutes" data-d="${i}" data-s="${j}" aria-label="Durée maximum">${durOpts(s.max_minutes)}</select>
+      </div>`).join("") : `<p class="wz-free">Soirée sans écran</p>`}
+    </div>`).join("");
+  $("#wz-body").innerHTML = `<div class="chips wz-tpls" role="group" aria-label="Modèles">${chips}</div><div class="wz-week">${days}</div>`;
+}
+function wzApplyTemplates() {
+  const w = state.wz;
+  w.week = DAYS.map(() => ({ slots: [] }));
+  for (const t of WZ_TEMPLATES) if (w.picked.has(t.id)) for (const d of t.days) w.week[d].slots.push({ ...t.slot });
+  w.week.forEach((d) => d.slots.sort((a, b) => a.start.localeCompare(b.start)));
+  w.changed = true;
+}
+$("#wz-body").addEventListener("click", (ev) => {
+  const w = state.wz;
+  const tpl = ev.target.closest("[data-tpl]");
+  if (tpl) {
+    if (tpl.dataset.tpl === "zero") w.picked.clear();
+    else w.picked.has(tpl.dataset.tpl) ? w.picked.delete(tpl.dataset.tpl) : w.picked.add(tpl.dataset.tpl);
+    wzApplyTemplates(); wzRenderWeek(); return;
+  }
+  const add = ev.target.closest("[data-add]");
+  if (add) {
+    w.week[+add.dataset.add].slots.push({ start: "20:30", max_minutes: 90, audience: "famille", kind: "any", label: "" });
+    w.changed = true; wzRenderWeek(); return;
+  }
+  const del = ev.target.closest("[data-del]");
+  if (del) {
+    const [d, s] = del.dataset.del.split(":").map(Number);
+    w.week[d].slots.splice(s, 1);
+    w.changed = true; wzRenderWeek(); return;
+  }
+  const ser = ev.target.closest("[data-wzs]");
+  if (ser) wzSetSeries(ser.dataset.uid, ser.dataset.wzs);
+});
+$("#wz-body").addEventListener("change", (ev) => {
+  const el = ev.target.closest("[data-f]");
+  if (!el) return;
+  const slot = state.wz.week[+el.dataset.d].slots[+el.dataset.s];
+  slot[el.dataset.f] = el.dataset.f === "max_minutes" ? +el.value : el.value;
+  state.wz.changed = true;
+});
+
+/* Étape 3 : les séries */
+async function wzRenderSeries() {
+  const body = $("#wz-body");
+  body.innerHTML = `<div class="loading">Un instant…</div>`;
+  try {
+    const res = await api("/api/series");
+    state.wz.series = res.series;
+  } catch (err) { body.innerHTML = `<p class="muted">${esc(err.message)}</p>`; return; }
+  wzSeriesList();
+}
+function wzSeriesList() {
+  const list = state.wz.series;
+  if (!list.length) { $("#wz-body").innerHTML = `<p class="muted">Pas encore de série dans la bibliothèque. Vous pourrez les classer plus tard dans « Séries ».</p>`; return; }
+  const btn = (s, st, label) => `<button type="button" class="chip${s.state === st ? " liked" : ""}" data-wzs="${st}" data-uid="${esc(s.uid)}" aria-pressed="${s.state === st}">${label}</button>`;
+  $("#wz-body").innerHTML = `<p class="hint">Proposé d'après Jellyfin : les séries commencées sont « On la regarde », les autres « Plus tard ».</p>
+    <div class="wz-series">${list.map((s) => `<div class="wz-serie">
+      ${cover(s)}<div class="wz-serie-txt"><b>${esc(s.title)}</b><small>${s.next ? `Vous en êtes à ${s.next}` : s.started ? "Commencée" : "Pas commencée"}</small></div>
+      <div class="chips">${btn(s, "watching", "On la regarde")}${btn(s, "later", "Plus tard")}${btn(s, "never", "Pas pour nous")}</div>
+    </div>`).join("")}</div>`;
+}
+async function wzSetSeries(uid, st) {
+  try {
+    const r = await api(`/api/series/${encodeURIComponent(uid)}`, { method: "PUT", body: JSON.stringify({ state: st }) });
+    const s = state.wz.series.find((x) => x.uid === uid);
+    if (s) s.state = r.state;
+    state.series = null; state.plan = null;
+    state.wz.changed = true;
+    wzSeriesList();
+  } catch (err) { toast(err.message); }
+}
+
+/* Enregistrer en quittant une étape */
+async function wzSaveStep() {
+  const w = state.wz, key = WZ_STEPS[w.step].key;
+  if (key === "week") {
+    await api("/api/settings", { method: "PUT", body: JSON.stringify({ week: w.week }) });
+  } else if (key === "family") {
+    const ages = $("#wz-children").value.split(/[,; ]+/).filter(Boolean).map(Number).filter((n) => !isNaN(n));
+    const fam = +$("#wz-age-family").value, kids = +$("#wz-age-kids").value;
+    const s = w.settings;
+    if (ages.join() !== s.children_ages.join() || fam !== s.max_age_family || kids !== s.max_age_kids) w.changed = true;
+    Object.assign(s, { children_ages: ages, max_age_family: fam, max_age_kids: kids });
+    await api("/api/settings", { method: "PUT", body: JSON.stringify({ children_ages: ages, max_age_family: fam, max_age_kids: kids }) });
+  }
+}
+
+/* Les réglages ont changé : on refait les semaines qui n'ont encore rien de confirmé */
+async function wzRebuildWeeks() {
+  const today = state.status?.today || iso(new Date());
+  for (const week of [weekOf(today), addDays(weekOf(today), 7)]) {
+    try {
+      const plan = await api(`/api/plan?week=${week}`);
+      if (!plan.entries.some((e) => e.confirmed)) await api(`/api/plan/regenerate?week=${week}`, { method: "POST" });
+    } catch { /* on garde la semaine telle quelle */ }
+  }
+  state.plan = null;
+}
+
+async function wzGo(delta) {
+  const w = state.wz;
+  const btns = [$("#wz-next"), $("#wz-prev"), $("#wz-skip")];
+  btns.forEach((b) => (b.disabled = true));
+  try {
+    if (delta > 0) await wzSaveStep();
+    w.step = Math.max(0, Math.min(WZ_STEPS.length - 1, w.step + delta));
+    if (WZ_STEPS[w.step].key === "compose" && w.changed) { await wzRebuildWeeks(); w.changed = false; }
+    wzRender();
+  } catch (err) { toast(err.message); }
+  btns.forEach((b) => (b.disabled = false));
+}
+
+async function wzFinish(compose) {
+  wzRestoreConnections();
+  try { await api("/api/settings", { method: "PUT", body: JSON.stringify({ onboarding: "done" }) }); } catch { /* rien de grave */ }
+  if (state.status) state.status.onboarding = "done";
+  document.body.classList.remove("onboarding");
+  if (!compose) { show("tonight"); return; }
+  // en fin de semaine, on compose plutôt la semaine prochaine
+  const today = state.status?.today || iso(new Date());
+  const late = (parse(today).getDay() + 6) % 7 >= 4;
+  show("compose");
+  loadCompose(addDays(weekOf(today), late ? 7 : 0));
+}
+
+$("#wz-next").onclick = () => (WZ_STEPS[state.wz.step].key === "compose" ? wzFinish(false) : wzGo(1));
+$("#wz-prev").onclick = () => wzGo(-1);
+$("#wz-skip").onclick = () => { state.wz.step = Math.min(WZ_STEPS.length - 1, state.wz.step + 1); wzRender(); };
+$("#wz-quit").onclick = () => wzFinish(false);
+$("#relaunch-wz").onclick = () => openWelcome(0);
 
 /* ---------- Composer la semaine (deck) ---------- */
 state.compose = { week: null, board: [], hand: [], selected: null };
@@ -1601,6 +1837,7 @@ async function startApp() {
   } catch {
     state.status = null;
   }
+  if (isAdmin() && state.status?.onboarding === "pending") { await openWelcome(0); loadWeek(); return; }
   const view = location.hash.slice(1);
   show(["week", "compose", "surprise", "series", "upcoming", "settings"].includes(view) ? view : "tonight");
   if (view === "week") await loadWeek();
