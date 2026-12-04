@@ -83,7 +83,7 @@ needed.
 | Image | Use |
 |---|---|
 | `ghcr.io/frankless/calendarr:latest` | The latest stable version, the one to use. |
-| `ghcr.io/frankless/calendarr:0.2` | Stay on the 0.2 series. |
+| `ghcr.io/frankless/calendarr:0.3` | Stay on the 0.3 series. |
 | `ghcr.io/frankless/calendarr:edge` | The very latest change, to test before a release. |
 
 What's new in each version is on the [Releases](https://github.com/Frankless/calendarr/releases) page.

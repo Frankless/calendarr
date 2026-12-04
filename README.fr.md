@@ -84,7 +84,7 @@ besoin de terminal.
 | Image | Usage |
 |---|---|
 | `ghcr.io/frankless/calendarr:latest` | La dernière version stable, celle à utiliser. |
-| `ghcr.io/frankless/calendarr:0.2` | Rester sur la série 0.2. |
+| `ghcr.io/frankless/calendarr:0.3` | Rester sur la série 0.3. |
 | `ghcr.io/frankless/calendarr:edge` | La toute dernière modification, pour tester avant une version. |
 
 Les nouveautés de chaque version sont sur la page [Releases](https://github.com/Frankless/calendarr/releases).
